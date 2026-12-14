@@ -31,11 +31,10 @@ jobs:
             pyproject.toml
             requirements.txt
 
-      - name: Install project and test runner
+      - name: Install project with development dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e .
-          python -m pip install pytest
+          python -m pip install -e ".[dev]"
 
       - name: Compile source and tests
         run: python -m compileall -q hwf_lm tests scripts
