@@ -5,9 +5,11 @@ on:
     branches: [main]
   push:
     branches: [automation/s1-python-ci-baseline]
+  workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+  actions: write
 
 concurrency:
   group: hwf-lm-ci-${{ github.ref }}
@@ -21,6 +23,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -64,6 +68,30 @@ jobs:
 
       - name: Run test suite in the locked environment
         run: uv run --locked --extra dev python -m pytest -q
+
+      - name: Commit generated lock after successful validation
+        id: commit_lock
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git ls-files --error-unmatch uv.lock >/dev/null 2>&1; then
+            echo "uv.lock is already committed"
+            echo "lock_committed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add uv.lock
+          git commit -m "Add reproducible HWF-LM uv.lock"
+          git push origin "HEAD:${GITHUB_HEAD_REF}"
+          echo "lock_committed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Re-run CI against the committed lock
+        if: steps.commit_lock.outputs.lock_committed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run python-ci.yml --ref "${GITHUB_HEAD_REF}"
 
       - name: Upload lock and environment evidence
         if: always()
