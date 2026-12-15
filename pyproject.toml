@@ -28,3 +28,7 @@ dev = ["pytest>=8.0"]
 where = ["."]
 include = ["hwf_lm*"]
 exclude = ["configs*", "scripts*", "tests*"]
+
+[tool.uv]
+package = true
+
