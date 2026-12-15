@@ -52,7 +52,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/hwf-lm-lock-evidence"
           cp uv.lock "$RUNNER_TEMP/hwf-lm-lock-evidence/uv.lock"
           sha256sum uv.lock > "$RUNNER_TEMP/hwf-lm-lock-evidence/uv.lock.sha256"
-          uv tree --locked --extra dev \
+          uv tree --locked \
             > "$RUNNER_TEMP/hwf-lm-lock-evidence/uv-tree.txt"
           uv --version \
             > "$RUNNER_TEMP/hwf-lm-lock-evidence/uv-version.txt"
